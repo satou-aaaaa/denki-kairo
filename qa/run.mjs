@@ -260,7 +260,7 @@ try {
   const r3 = await page.evaluate(() => { const g = window.__dk; return g.load().days[g.todayKey()].r; });
   check("3問で結果・シェアの文は番号と色だけ", /でんき回路 #\d+/.test(share) && /^💡🟩🟩/.test(share.split("\n")[1] || "") && r3.length === 3 && r3[0].m === 0 && r3[0].h === 2);
   check("X・LINE は押したときに開くリンクだけ", /^https:\/\/(?:x|twitter)\.com\/intent\/tweet\?text=/.test(await page.getAttribute("#toX", "href")) && /^https:\/\/line\.me\/R\/share\?text=/.test(await page.getAttribute("#toLine", "href")));
-  check("結果に3つの回路と導線の数が出る", (await page.locator(".res div").count()) === 3 && (await page.textContent(".res")).includes(`いちばん少ないと${c.p.d}本`));
+  check("結果に3つの回路と導線の数が出る", (await page.locator(".res div").count()) === 3 && (await page.textContent(".res")).includes(`いちばん少ない導線は${c.p.d}本`));
   check("ヒントを使った日は Ko-fi のひとことを出さない", (await page.locator(".kofi").count()) === 0);
   check("今日の3問を終えると、取れた実績が結果に出る", (await page.textContent(".newach")).includes("はじめての明かり"));
   await page.click("#back");
@@ -285,7 +285,7 @@ try {
     for (const [r, k] of off) await page.click(cellSel(r, k));
     for (let r = 0; r < p.H; r++) for (let k = 0; k < p.W; k++) if (p.sol[r][k]) await page.click(cellSel(r, k));
     await page.click("#answer");
-    check("いちばん少ない数より2本多く置いて点けると★2（練習）", (await curT(page)).done && (await page.locator(".verdict .stars .off").textContent()).length === 1 && (await page.textContent(".verdict")).includes(`いちばん少ないと${p.d}本`), JSON.stringify(off));
+    check("いちばん少ない数より2本多く置いて点けると★2（練習）", (await curT(page)).done && (await page.locator(".verdict .stars .off").textContent()).length === 1 && (await page.textContent(".verdict")).includes(`いちばん少ない導線は${p.d}本`), JSON.stringify(off));
     await page.click("#next"); }
   const after = await page.evaluate(() => { const s = window.__dk.load(); return { days: Object.keys(s.days).length, total: s.total, cnt0: s.cnt[0], perf0: s.perf[0] || 0 }; });
   check("練習は今日の記録を増やさず、点けた回路と回路帳には入る（ぴったりでないものは、ぴったりの数に入れない）", after.days === 1 && after.total === 6 && after.cnt0 === 2 && after.perf0 === 0 && (await page.locator(".share").count()) === 0, JSON.stringify(after));

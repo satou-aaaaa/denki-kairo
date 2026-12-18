@@ -1624,7 +1624,7 @@ function board(e) {
 }
 function paint() {
   const p = cur.p, e = T.evaluate(p, cur.put), n = nWires(), win = isWin();
-  $("ask").innerHTML = `◎を全部点け、×は消したまま（いちばん少ないと導線 <b>${p.d}本</b>）`;
+  $("ask").innerHTML = `◎を全部点け、×は消したまま（いちばん少ない導線は <b>${p.d}本</b>）`;
   $("board").innerHTML = board(e);
   $("board").classList.toggle("win", cur.done);
   $("board").querySelectorAll(".hit").forEach((el) => { el.onclick = () => toggle(+el.dataset.r, +el.dataset.c); el.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(+el.dataset.r, +el.dataset.c); } }; });
@@ -1696,7 +1696,7 @@ function deliver() {
   const tip = lr.series ? "一本道に豆電球を2こつなぐ（直列）と、1こに流れる電気が減って暗くなります。" : lr.parallel ? "別々の道でつなぐ（並列）と、どの豆電球も電池1こ分の明るさで点きます。" : p.dev.some((d) => d.t === "L" && !d.want) ? "×の豆電球は、口をつながないか、両はしを同じ導線につなぐと電気が流れません。" : "電池の＋から出た電気は、豆電球を通って−へ戻ります。";
   $("after").innerHTML = `<div class="verdict" role="status">
     <div class="hd">点いた！ ${starStr(st)}</div>
-    <p class="note">${rec.m <= 0 ? `いちばん少ない導線${p.d}本で点けました。` : `導線${nWires()}本で点けました（いちばん少ないと${p.d}本）。`}${rec.h ? `ヒント${rec.h}回。` : ""}</p>
+    <p class="note">${rec.m <= 0 ? `いちばん少ない導線${p.d}本で点けました。` : `導線${nWires()}本で点けました（いちばん少ない導線は${p.d}本）。`}${rec.h ? `ヒント${rec.h}回。` : ""}</p>
     <p class="note tip">${tip}</p>
     <button class="main" id="next">${fin ? "結果を見る" : "次の回路へ"}</button></div>`;
   $("next").onclick = play;
@@ -1739,7 +1739,7 @@ function result(mode, k, first, prec, fresh) {
     <header><button class="icon" id="back" aria-label="ホームへ">←</button><h1>でんき回路<small>${mode === "d" ? `今日の3問 #${dayNo(k)}` : mode === "h" ? "上級" : "練習"}</small></h1><span></span></header>
     <p class="big">${all ? "全部、いちばん少ない導線で点けた！" : `${list.length}つの回路を完成させた`}</p>
     ${fresh && fresh.length ? `<div class="newach">新しい実績：${fresh.map(esc).join("・")}</div>` : ""}
-    <div class="res">${list.map((it, j) => { const p = probOf(it), r = rec.r[j]; return `<div><span>${esc(p.name)}（${p.W}×${p.H}）<br><small style="color:var(--ink2)">導線${p.d + r.m}本／いちばん少ないと${p.d}本${r.h ? `・ヒント${r.h}` : ""}</small></span>${starStr(starsOf(r))}</div>`; }).join("")}</div>
+    <div class="res">${list.map((it, j) => { const p = probOf(it), r = rec.r[j]; return `<div><span>${esc(p.name)}（${p.W}×${p.H}）<br><small style="color:var(--ink2)">導線${p.d + r.m}本／いちばん少ない導線は${p.d}本${r.h ? `・ヒント${r.h}` : ""}</small></span>${starStr(starsOf(r))}</div>`; }).join("")}</div>
     ${mode !== "p" ? `<div class="share">${esc(text)}</div>
     <button class="main" id="share">結果をシェア</button>
     <div class="shares"><a id="toX" target="_blank" rel="noopener">Xで投稿</a><a id="toLine" target="_blank" rel="noopener">LINEで送る</a><button id="copy">コピー</button></div>

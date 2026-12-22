@@ -9,7 +9,8 @@
     { name: "2こ", W: 5, H: 6, on: 2, off: 0, wall: 4, min: [4, 8] },
     { name: "消したまま", W: 6, H: 6, on: 2, off: 1, wall: 5, min: [5, 9] },
   ];
-  const HARD = { name: "上級", W: 6, H: 7, on: 2, off: 2, wall: 6, min: [6, 11] };
+  // noSeries：電池→豆電球→…→電池と「一本道につなぐ」だけで最少の導線に届く盤は作らない（2026-12-22 おもしろさの見直し：上級の6割が、一本道を最短でつなぐ欲ばりで最少になった）
+  const HARD = { name: "上級", W: 6, H: 7, on: 2, off: 2, wall: 6, min: [6, 11], noSeries: true };
   // ますの中身：0 空き・1 かべ・2 電池や豆電球（dev に書く）。dev：{ t: "B" 電池 | "L" 豆電球, r, c, o: 0 よこ向き（左右に口）| 1 たて向き（上下に口）, want: 1 点ける | 0 点けない }
   // 電池の＋は左（よこ向き）か上（たて向き）。導線は上下左右のとなりの導線とつながり、電池・豆電球の口のますにある導線とつながる
   const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
@@ -105,6 +106,38 @@
     for (let b = 1; b + must <= max; b++) if (rec(seeds.slice(), seen0.slice(), 0, b)) return { d: b + must, put: found };
     return null;
   }
+  // 一本道の欲ばり：電池の＋→◎の豆電球（順番と向きは全部試す）→電池の−を、順に最短（置いた導線は0）でつなぐだけの解き方。できた最少の導線の数（できなければ null）
+  function seriesGreedy(p) {
+    const W = p.W, H = p.H, bat = p.dev.find((d) => d.t === "B"), on = p.dev.filter((d) => d.t === "L" && d.want);
+    const perms = (a) => (a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((r) => [x, ...r])));
+    const ok = (r, c) => inside(p, r, c) && p.cell[r][c] === 0;
+    function link(put, from, to) {
+      if (!ok(from[0], from[1]) || !ok(to[0], to[1])) return false;
+      const dist = new Array(W * H).fill(Infinity), prev = new Array(W * H).fill(-1), done = new Array(W * H).fill(false);
+      const cost = (r, c) => (put[r][c] ? 0 : 1), f = from[0] * W + from[1], t = to[0] * W + to[1];
+      dist[f] = cost(from[0], from[1]);
+      for (;;) {
+        let u = -1; for (let k = 0; k < W * H; k++) if (!done[k] && dist[k] < Infinity && (u < 0 || dist[k] < dist[u])) u = k;
+        if (u < 0 || u === t) break;
+        done[u] = true;
+        for (let d = 0; d < 4; d++) { const nr = Math.floor(u / W) + DY[d], nc = (u % W) + DX[d]; if (!ok(nr, nc)) continue; const nd = dist[u] + cost(nr, nc); if (nd < dist[nr * W + nc]) { dist[nr * W + nc] = nd; prev[nr * W + nc] = u; } }
+      }
+      if (dist[t] === Infinity) return false;
+      for (let k = t; k >= 0; k = prev[k]) put[Math.floor(k / W)][k % W] = 1;
+      return true;
+    }
+    let best = null;
+    for (const order of perms(on)) for (let m = 0; m < 1 << on.length; m++) {
+      const put = [...Array(H)].map(() => Array(W).fill(0)), pts = [sides(bat)[0]];
+      order.forEach((d, i) => { const s = sides(d), f = (m >> i) & 1 ? [s[1], s[0]] : s; pts.push(f[0], f[1]); });
+      pts.push(sides(bat)[1]);
+      let good = true;
+      for (let i = 0; i < pts.length && good; i += 2) good = link(put, pts[i], pts[i + 1]);
+      if (!good || !solved(p, put)) continue;
+      const n = count(put); if (best === null || n < best) best = n;
+    }
+    return best;
+  }
   // 盤を作る：電池と豆電球とかべを置き、いちばん少ない数が min の幅に入るものを選ぶ
   function make(seed, L) {
     const R = rng(seed);
@@ -133,11 +166,12 @@
       const p = { W: L.W, H: L.H, cell, dev, name: L.name };
       const s = solve(p, null, L.min[1]);
       if (!s || s.d < L.min[0]) continue;
+      if (L.noSeries) { const g = seriesGreedy(p); if (g !== null && g <= s.d) continue; }
       p.d = s.d; p.sol = s.put;
       return p;
     }
     return null;
   }
-  const B = { rng, seedOf, SIZES, HARD, DX, DY, sides, evaluate, lit, solved, solve, count, make };
+  const B = { rng, seedOf, SIZES, HARD, DX, DY, sides, evaluate, lit, solved, solve, count, make, seriesGreedy };
   if (typeof module !== "undefined") module.exports = B; else root.DNK = B;
 })(this);

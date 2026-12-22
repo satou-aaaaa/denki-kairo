@@ -99,6 +99,13 @@ function anyWith(p, k) {
   check("ヒントで導線を1本動かさなくしても、残りのいちばん少ない数はちょうど1本減る（全部なら0本）", hintBad.length === 0, hintBad.slice(0, 3).join(","));
   check("同じ種からは同じ盤になる（だれでも同じ問題）", same.length === 0, same.join(","));
   check("いちばん少ない導線の数がばらける（同じ数ばかりにならない）", Object.values(dist).every((d) => Object.keys(d).length >= 2), JSON.stringify(dist));
+  // 上級は「一本道を最短でつなぐ」だけでは最少に届かない盤（並列が要る）だけ（2026-12-22 おもしろさの見直し：上級の6割は一本道の欲ばりで最少になり、簡単すぎた）
+  { const one = mk(5, 3, [{ t: "B", r: 1, c: 0, o: 1 }, { t: "L", r: 1, c: 2, o: 1, want: 1 }]), sg = T.seriesGreedy(one), sd = T.solve(one, null, 30);
+    check("上級の見直し：一本道の欲ばり（seriesGreedy）は、豆電球1この盤では最少の導線に届く（物差しが生きている）", sg !== null && sd && sg === sd.d, `${sg} / ${sd && sd.d}`);
+    const reach = [], hardD = [];
+    for (let s = 0; s < 40; s++) { const p = T.make(T.seedOf(`qa:fun:${s}`), T.HARD); if (!p) { reach.push(`${s}:作れない`); continue; } const g = T.seriesGreedy(p); hardD.push(p.d); if (g !== null && g <= p.d) reach.push(s); }
+    check("上級の見直し：上級の盤（40）に、一本道の欲ばりで最少に届くものが無い（並列が要る）", reach.length === 0, reach.join(","));
+    check("上級の見直し：上級の最少の導線は今まで通り6〜11本", hardD.every((d) => d >= 6 && d <= 11)); }
 }
 
 const html = readFileSync(path.join(root, "index.html"), "utf8");
